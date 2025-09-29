@@ -1,0 +1,176 @@
+<div class="file-upload-container">
+  <label class="file-upload-label">
+    <span class="upload-button">
+      <mat-icon>cloud_upload</mat-icon>
+      Choose GeoJSON/KML/ZIP File
+    </span>
+    <input 
+      type="file" 
+      class="file-upload-input"
+      accept=".geojson,.json,.kml,.zip"
+      (change)="onFileSelected($event)"
+      #fileInput
+    />
+  </label>
+  
+  @if (fileName) {
+    <div class="file-info">
+      <div class="file-details">
+        <mat-icon class="file-icon">description</mat-icon>
+        <span class="file-name">{{ fileName }}</span>
+        @if (selectedFile) {
+          <span class="file-size">({{ getFileSize(selectedFile.size) }})</span>
+        }
+      </div>
+      <button mat-icon-button (click)="clearFile()">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+  }
+
+  @if (errorMessage) {
+    <div class="file-error">
+      <mat-icon>error_outline</mat-icon>
+      {{ errorMessage }}
+    </div>
+  }
+
+  @if (isUploading) {
+    <mat-progress-bar mode="indeterminate" color="primary"></mat-progress-bar>
+  }
+
+  @if (fileName && !isUploading) {
+    <div class="action-buttons">
+      <button mat-raised-button color="primary" (click)="uploadFile()">
+        <mat-icon>cloud_upload</mat-icon>
+        Upload
+      </button>
+      
+      <button mat-raised-button color="accent" (click)="analyzeFile()" [disabled]="isAnalyzing">
+        @if (isAnalyzing) {
+          <ng-container>
+            <mat-icon class="spin">autorenew</mat-icon>
+            Analyzing...
+          </ng-container>
+        } @else {
+          <ng-container>
+            <mat-icon>analytics</mat-icon>
+            Advanced Analysis
+          </ng-container>
+        }
+      </button>
+    </div>
+  }
+</div>
+<div class="scrollable-results" *ngIf="metadata || validation">
+  <div class="results-content">
+    @if (metadata) {
+      <mat-card class="metadata-card">
+        <mat-card-title>📄 File metadata</mat-card-title>
+        <mat-card-content>
+          <p><strong>File name:</strong> {{ metadata.file_name }}</p>
+          <p><strong>Geometry type:</strong> {{ metadata.geometry_type.join(', ') }}</p>
+          <p><strong>CRS:</strong> {{ metadata.crs }}</p>
+          <p><strong>Feature count:</strong> {{ metadata.feature_count }}</p>
+          <p><strong>Bounds:</strong> {{ metadata.bounds.join(', ') }}</p>
+          <p><strong>Attributes:</strong> {{ metadata.columns}}</p>
+        </mat-card-content>
+      </mat-card>
+    }
+
+   @if (validation) {
+  <mat-card class="validation-card">
+    <mat-card-header>
+      <mat-card-title>
+        <mat-icon color="warn">error</mat-icon>
+        Validation results
+      </mat-card-title>
+      <button mat-icon-button (click)="clearHighlights()" *ngIf="activeErrorType" matTooltip="Clear highlights">
+        <mat-icon>clear</mat-icon>
+      </button>
+    </mat-card-header>
+    
+    <mat-card-content>
+      <div class="validation-item" 
+           (click)="highlightErrors('null_geometries', validation.null_geometries)"
+           [class.active]="activeErrorType === 'null_geometries'">
+        <p>
+          <mat-icon>error_outline</mat-icon>
+          <strong>Null geometries:</strong> {{ validation.null_geometry_count }}
+          <mat-spinner *ngIf="activeErrorType === 'null_geometries' && isAnalyzing" diameter="20"></mat-spinner>
+        </p>
+      </div>
+      
+      <mat-expansion-panel *ngIf="activeErrorType === 'null_geometries' && getFeaturesForType('null_geometries').length">
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+            View details ({{analysisResults.basic.null_geometries.length}} features)
+          </mat-panel-title>
+        </mat-expansion-panel-header>
+        <div class="error-details">
+          <div *ngFor="let feature of analysisResults.basic.null_geometries" class="error-detail-item">
+            <span class="error-index">#{{feature.properties.index || 'N/A'}}</span>
+            <span class="error-reason">{{feature.properties.validity_reason || 'No reason provided'}}</span>
+          </div>
+        </div>
+      </mat-expansion-panel>
+
+      <div class="validation-item" 
+           (click)="highlightErrors('invalid_features', validation.invalid_features)"
+           [class.active]="activeErrorType === 'invalid_features'">
+        <p>
+          <mat-icon>error_outline</mat-icon>
+          <strong>Invalid geometries:</strong> {{ validation.invalid_geometry_count }}
+          <mat-spinner *ngIf="activeErrorType === 'invalid_features' && isAnalyzing" diameter="20"></mat-spinner>
+        </p>
+      </div>
+      
+      <mat-expansion-panel *ngIf="activeErrorType === 'invalid_features' && getFeaturesForType('invalid_features').length">
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+            View details ({{analysisResults.basic.invalid_features.length}} features)
+          </mat-panel-title>
+        </mat-expansion-panel-header>
+        <div class="error-details">
+          <div *ngFor="let feature of analysisResults.basic.invalid_features" class="error-detail-item">
+            <span class="error-index">#{{feature.properties.index || 'N/A'}}</span>
+            <span class="error-type">{{feature.properties.feature_type || 'Unknown type'}}</span>
+            <span class="error-reason">{{feature.properties.validity_reason || 'No reason provided'}}</span>
+          </div>
+        </div>
+      </mat-expansion-panel>
+
+      <div class="validation-item" 
+           (click)="highlightErrors('self_intersecting_features', validation.null_geometries)"
+           [class.active]="activeErrorType === 'self_intersecting_features'">
+        <p>
+          <mat-icon>error_outline</mat-icon>
+          <strong>Self-intersections:</strong> {{ validation.self_intersection_count }}
+          <mat-spinner *ngIf="activeErrorType === 'self_intersecting_features' && isAnalyzing" diameter="20"></mat-spinner>
+        </p>
+      </div>
+      
+      <mat-expansion-panel *ngIf="activeErrorType === 'self_intersecting_features' && getFeaturesForType('self_intersecting_features').length">
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+            View details ({{analysisResults.basic.self_intersecting_features.length}} features)
+          </mat-panel-title>
+        </mat-expansion-panel-header>
+        <div class="error-details">
+          <div *ngFor="let feature of analysisResults.basic.self_intersecting_features" class="error-detail-item">
+            <span class="error-index">#{{feature.properties?.index || 'N/A'}}</span>
+            <span class="error-type">{{feature.properties.feature_type || 'Unknown type'}}</span>
+            <span class="error-reason">{{feature.properties.validity_reason || 'No reason provided'}}</span>
+          </div>
+        </div>
+      </mat-expansion-panel>
+    </mat-card-content>
+    
+    <mat-card-actions *ngIf="activeErrorType">
+      <button mat-button (click)="clearHighlights()" >
+        <mat-icon>clear</mat-icon>
+        Clear Highlights
+      </button>
+    </mat-card-actions>
+  </mat-card>
+}

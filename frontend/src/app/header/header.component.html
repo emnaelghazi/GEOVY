@@ -1,0 +1,24 @@
+<mat-toolbar class="header-toolbar">
+  <div class="header-content">
+    <a routerLink="/" class="logo-container">
+      <mat-icon class="logo-icon">map</mat-icon>
+      <span class="logo-text">{{ title }}</span>
+    </a>
+    
+    <div class="nav-actions">
+      <a mat-button routerLink="/" routerLinkActive="active" class="nav-link">
+        <mat-icon>home</mat-icon>
+        <span>Home</span>
+      </a>
+      <a mat-button routerLink="/upload" routerLinkActive="active" class="nav-link">
+        <mat-icon>cloud_upload</mat-icon>
+        <span>Upload</span>
+      </a>
+      
+      <div class="theme-toggle">
+        <mat-icon>brightness_4</mat-icon>
+        <mat-slide-toggle (change)="toggleTheme()"></mat-slide-toggle>
+      </div>
+    </div>
+  </div>
+</mat-toolbar>

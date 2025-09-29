@@ -1,0 +1,52 @@
+.app-container {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+
+  .sidebar {
+    flex: 1;
+    padding: 16px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-width: 350px;
+    max-width: 400px;
+    background-color: #f8f9fa;
+    border-right: 1px solid #e0e0e0;
+    overflow-y: auto;
+  }
+
+  .map-container {
+    flex: 2;
+    height: 100%;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    
+    app-map-view {
+      flex: 1;
+    }
+    
+    app-footer {
+      flex-shrink: 0;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .app-container {
+    flex-direction: column;
+    
+    .sidebar {
+      min-width: 100%;
+      max-width: 100%;
+      border-right: none;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    
+    .map-container {
+      min-height: 60vh;
+    }
+  }
+}

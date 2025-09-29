@@ -1,0 +1,18 @@
+<div class="map-container">
+     <div id="map" leaflet 
+          [leafletOptions]="options" 
+          (leafletMapReady)="onMapReady($event)"
+          style="height: 100%; width: 100%;">
+     </div>
+     <style>
+  .error-highlight {
+    z-index: 1000 !important;
+    animation: pulse 1.5s infinite alternate;
+  }
+  
+  @keyframes pulse {
+    0% { opacity: 0.8; }
+    100% { opacity: 1; }
+  }
+</style>
+</div>
